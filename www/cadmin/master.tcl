@@ -1,18 +1,25 @@
-ad_page_contract {
+# Author: Timo Hentschel (timo@timohentschel.de)
 
-    @author Timo Hentschel (timo@timohentschel.de)
+# "locale" is owned and validated by the slave page and may already be
+# passed to this master as a page property. Do not contract it again here,
+# since this can result in a spurious "two values" complaint.
+#
+# Fall back to the request value for slaves that do not pass the property
+# explicitly, and finally to the connection locale.
 
-} {
-    {locale:word "[ad_conn locale]"}
+if {![info exists locale] || $locale eq ""} {
+    set form_id [ad_conn form]
+    if {$form_id ne ""} {
+        set locale [ns_set get $form_id locale]
+    }
+}
+
+if {![info exists locale] || $locale eq ""} {
+    set locale [ad_conn locale]
 }
 
 if {![info exists change_locale]} {
     set change_locale t
-}
-
-if {$locale eq ""} {
-    #set locale [parameter::get -parameter DefaultLocale -default en_US]
-    set locale [ad_conn locale]
 }
 
 set languages [lang::system::get_locale_options]
