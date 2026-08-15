@@ -27,14 +27,12 @@ ad_form -name tree_form \
     set language [expr {$locale eq "" ? [ad_conn locale] : $locale}]
 } -edit_request {
     permission::require_permission -object_id $tree_id -privilege category_tree_write
-    set action Edit
     lassign [category_tree::get_translation $tree_id $locale] tree_name description
     set language [expr {$locale eq "" ? [ad_conn locale] : $locale}]
 } -on_submit {
     set description [util_close_html_tags $description 4000]
 } -new_data {
     db_transaction {
-
         category_tree::add -tree_id $tree_id \
             -name $tree_name \
             -description $description \
@@ -51,7 +49,6 @@ ad_form -name tree_form \
                 tree_id {locale $language} ctx_id
             }]
         }
-
     }
 } -edit_data {
     category_tree::update \
@@ -67,7 +64,6 @@ ad_form -name tree_form \
     ad_returnredirect $return_url
     ad_script_abort
 }
-
 
 # Local variables:
 #    mode: tcl
