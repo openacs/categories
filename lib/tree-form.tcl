@@ -24,12 +24,12 @@ ad_form -name tree_form \
     {description:text(textarea),optional {label "#categories.Description#"} {html {rows 5 cols 80}}}
 } -new_request {
     permission::require_permission -object_id $package_id -privilege category_admin
-    set language $locale
+    set language [expr {$locale eq "" ? [ad_conn locale] : $locale}]
 } -edit_request {
     permission::require_permission -object_id $tree_id -privilege category_tree_write
     set action Edit
     lassign [category_tree::get_translation $tree_id $locale] tree_name description
-    set language $locale
+    set language [expr {$locale eq "" ? [ad_conn locale] : $locale}]
 } -on_submit {
     set description [util_close_html_tags $description 4000]
 } -new_data {
@@ -41,18 +41,28 @@ ad_form -name tree_form \
             -locale $language \
             -context_id $package_id
 
-        if { [info exists object_id] } {
+        if {[info exists object_id]} {
             category_tree::map -tree_id $tree_id -object_id $object_id
-            set return_url [export_vars -base object-map { locale object_id ctx_id}]
+            set return_url [export_vars -no_empty -base object-map {
+                {locale $language} object_id ctx_id
+            }]
         } else {
-            set return_url [export_vars -base tree-view { tree_id locale ctx_id}]
+            set return_url [export_vars -no_empty -base tree-view {
+                tree_id {locale $language} ctx_id
+            }]
         }
 
     }
 } -edit_data {
-    category_tree::update -tree_id $tree_id -name $tree_name -description $description -locale $language
-    set return_url [export_vars -base tree-view { tree_id locale object_id ctx_id}]
+    category_tree::update \
+        -tree_id $tree_id \
+        -name $tree_name \
+        -description $description \
+        -locale $language
 
+    set return_url [export_vars -no_empty -base tree-view {
+        tree_id {locale $language} object_id ctx_id
+    }]
 } -after_submit {
     ad_returnredirect $return_url
     ad_script_abort
