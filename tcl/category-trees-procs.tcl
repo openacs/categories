@@ -247,9 +247,18 @@ namespace eval category_tree {
     ad_proc -public delete { tree_id } {
         Deletes a category tree.
 
-        @param tree_id category tree to be deleted.
+        @param tree_id positive 32-bit ID of the category tree to delete
+        @error OPENACS CATEGORY_TREE INVALID_ID if tree_id is invalid
         @author Timo Hentschel (timo@timohentschel.de)
     } {
+        # Strip leading zeros before comparing the decimal ID or using it as a cache key.
+        if {![regexp {^0*([1-9][0-9]*)$} $tree_id _ decimal_id]
+            || $decimal_id > 2147483647} {
+            return -code error -errorcode {OPENACS CATEGORY_TREE INVALID_ID} \
+                "tree_id must be a positive 32-bit integer"
+        }
+        set tree_id $decimal_id
+
         db_exec_plsql delete_tree ""
         category_tree::flush_cache $tree_id
         category_tree::flush_translation_cache $tree_id

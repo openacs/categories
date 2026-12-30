@@ -587,6 +587,30 @@ aa_register_case -procs {
 }
 
 aa_register_case -procs {
+    category_tree::delete
+} -cats {
+    api
+} category_tree_delete_invalid_id {
+    Reject invalid tree IDs before invoking database or cache operations.
+} {
+    foreach command {
+        db_exec_plsql
+        category_tree::flush_cache
+        category_tree::flush_translation_cache
+        category::reset_translation_cache
+    } {
+        aa_stub $command [list error "Unexpected call to $command"]
+    }
+
+    foreach tree_id {"" { } not-an-id 0 000 -1 1.5 0x10 2147483648} {
+        set code [catch {category_tree::delete $tree_id} result options]
+        aa_true "Reject tree ID [list $tree_id] before SQL or cache work" {
+            $code == 1 && [dict get $options -errorcode] eq {OPENACS CATEGORY_TREE INVALID_ID}
+        }
+    }
+}
+
+aa_register_case -procs {
     category_tree::add
     category_tree::get_name
     category_tree::get_data
@@ -811,9 +835,13 @@ aa_register_case -procs {
         #
         aa_true "Check category tree before deletion" \
             [category_tree::exists_p $copy_tree_id]
-        category_tree::delete $copy_tree_id
+        category_tree::delete 0$copy_tree_id
         aa_false "Check category tree after deletion" \
             [category_tree::exists_p $copy_tree_id]
+        aa_equals "Deleted tree name is removed from the translation cache" \
+            [category_tree::get_name $copy_tree_id] ""
+        aa_true "The original tree still exists" \
+            [category_tree::exists_p $tree_id]
     }
 }
 
